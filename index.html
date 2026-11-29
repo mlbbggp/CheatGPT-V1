@@ -22,6 +22,17 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .composer-wrap{flex:none;padding:11px 16px calc(11px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#0c0e14}.composer{display:flex;align-items:flex-end;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}.composer:focus-within{border-color:#a52b45;box-shadow:0 0 0 3px #ff315510}#messageInput{flex:1;min-height:42px;max-height:160px;resize:none;background:transparent;border:0;outline:0;color:var(--text);padding:10px 8px;line-height:1.45}#messageInput::placeholder{color:#737b8a}.send{height:42px;min-width:78px;border:0;border-radius:10px;background:var(--red);color:white;font-weight:800}.send:hover{background:#ff5270}.send:disabled{opacity:.45;cursor:not-allowed}.stop{background:#4b1b28}.composer-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:7px 4px 0}
 .overlay{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.overlay.open{display:flex}.modal{width:min(520px,100%);max-height:85dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 20px 80px #0009}.modal h3{margin:0 0 15px}.field{display:grid;gap:6px;margin:13px 0}.field label{color:var(--muted);font-size:12px}.field textarea,.field input{width:100%;background:#090b10;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}.field textarea{min-height:100px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#202632;border:1px solid #3b4557;color:white;padding:9px 14px;border-radius:9px;font-size:12px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
 @media(max-width:760px){.sidebar{position:fixed;z-index:6;top:62px;bottom:0;left:0;transform:translateX(-105%);box-shadow:15px 0 40px #0008}.sidebar.open{transform:translateX(0)}.statusbar{align-items:flex-start;flex-direction:column;padding:7px 12px;gap:6px}.model-area{width:100%}#modelSearch{flex:1;min-width:70px}#modelSelect{max-width:42vw}.selected-indicator{display:none}.message{max-width:94%}#chatContainer{padding:16px 11px}.composer-wrap{padding-left:9px;padding-right:9px}.brand h1{font-size:13px}.header-actions .label{display:none}}
+
+/* Per-code-block copy controls */
+.code-block{margin:10px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#080a0f}
+.code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:#141823;border-bottom:1px solid var(--line)}
+.code-language{font:700 10px/1.2 ui-monospace,monospace;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.copy-code-btn{border:1px solid #3a4050;background:#202633;color:#e9edf5;border-radius:6px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.5px}
+.copy-code-btn:hover{border-color:var(--red);color:#ff9aad}
+.copy-code-btn.copied{border-color:var(--green);color:var(--green)}
+.message-content .code-block pre{margin:0;padding:12px;border:0;border-radius:0;background:transparent;white-space:pre;overflow:auto;max-width:100%}
+.message-content .code-block code{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e8edf7}
+
 </style>
 </head>
 <body>
@@ -105,6 +116,28 @@ function showWelcome(){
  chat.replaceChildren();const w=document.createElement('div');w.className='welcome';w.id='welcome';w.innerHTML='<div class="orb">✦</div><h2>What are we building today?</h2><p>Streaming responses, saved conversations, and model controls.</p><div class="suggestions"><button class="secondary" data-prompt="Help me debug this code:">Debug code</button><button class="secondary" data-prompt="Design a modern web app for">Build a web app</button><button class="secondary" data-prompt="Explain this concept clearly:">Explain a concept</button></div>';chat.append(w);
  w.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.prompt+' ';input.focus();resizeInput()}));
 }
+function renderMessageContent(container,content){
+ const raw=String(content??'');container.dataset.raw=raw;container.replaceChildren();
+ // Render fenced code blocks as safe DOM text, with an individual copy button.
+ const fence=/```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;let cursor=0,match;
+ while((match=fence.exec(raw))!==null){
+  if(match.index>cursor)container.append(document.createTextNode(raw.slice(cursor,match.index)));
+  const language=(match[1]||'text').trim()||'text';
+  const codeText=match[2];
+  const block=document.createElement('section');block.className='code-block';
+  const bar=document.createElement('div');bar.className='code-header';
+  const lang=document.createElement('span');lang.className='code-language';lang.textContent=language;
+  const copy=document.createElement('button');copy.type='button';copy.className='copy-code-btn';copy.textContent='COPY CODE';
+  copy.addEventListener('click',async()=>{
+   try{await navigator.clipboard.writeText(codeText);copy.textContent='COPIED ✓';copy.classList.add('copied');setTimeout(()=>{copy.textContent='COPY CODE';copy.classList.remove('copied')},1500)}
+   catch{const ta=document.createElement('textarea');ta.value=codeText;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();copy.textContent=ok?'COPIED ✓':'COPY FAILED';if(ok)copy.classList.add('copied');setTimeout(()=>{copy.textContent='COPY CODE';copy.classList.remove('copied')},1500)}
+  });
+  bar.append(lang,copy);
+  const pre=document.createElement('pre');const code=document.createElement('code');code.textContent=codeText;pre.append(code);
+  block.append(bar,pre);container.append(block);cursor=fence.lastIndex;
+ }
+ if(cursor<raw.length)container.append(document.createTextNode(raw.slice(cursor)));
+}
 function addMessage(role,content,opts={}){
  $('welcome')?.remove();
  const box=document.createElement('article');box.className='message '+(role==='user'?'user':'bot')+(opts.error?' error':'');box.dataset.role=role;
@@ -112,13 +145,13 @@ function addMessage(role,content,opts={}){
  const label=document.createElement('div');label.className='role';label.textContent=role==='user'?'YOU':(opts.error?'ERROR':'DARKGPT');
  const menuBtn=document.createElement('button');menuBtn.className='message-menu-btn';menuBtn.type='button';menuBtn.title='Message options';menuBtn.textContent='⋮';
  const menu=document.createElement('div');menu.className='menu-pop';
- const body=document.createElement('div');body.className='message-content';body.textContent=String(content??'');
+ const body=document.createElement('div');body.className='message-content';renderMessageContent(body,content);
  head.append(label,menuBtn);box.append(head,body,menu);chat.append(box);
  const actions=[
-  ['Copy',()=>copyText(body.textContent)],
+  ['Copy',()=>copyText(body.dataset.raw||'')],
   ['Select text',()=>{const range=document.createRange();range.selectNodeContents(body);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);notify('Message text selected')}],
   ...(role==='user'?[['Edit message',()=>openEdit(box)]]:[]),
-  ['Share',()=>shareText(body.textContent)]
+  ['Share',()=>shareText(body.dataset.raw||'')]
  ];
  actions.forEach(([name,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',()=>{menu.classList.remove('open');fn()});menu.append(b)});
  menuBtn.addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.menu-pop.open').forEach(m=>{if(m!==menu)m.classList.remove('open')});menu.classList.toggle('open')});
@@ -274,16 +307,16 @@ async function sendMessage(){
  try{
   const answer=await requestCompletion(history,aborter.signal,token=>{
    if(!live){$('typing')?.remove();live=addMessage('assistant','');}
-   full+=token;live.body.textContent=full;scrollBottom();
+   full+=token;renderMessageContent(live.body,full);scrollBottom();
   });
   $('typing')?.remove();
   if(!live)live=addMessage('assistant',answer);
-  else live.body.textContent=answer;
+  else renderMessageContent(live.body,answer);
   history.push({role:'assistant',content:answer});persistActive();setStatus('GATEWAY ONLINE','online');
  }catch(e){
   $('typing')?.remove();
-  if(e.name==='AbortError'){if(live){live.box.classList.add('error');live.body.textContent=full+(full?'\n\n':'')+'[Generation stopped]';}else addMessage('assistant','Generation stopped.',{error:true});setStatus('GENERATION STOPPED','online');}
-  else{if(live){live.box.classList.add('error');live.body.textContent=full+(full?'\n\n':'')+'Error: '+e.message;}else addMessage('assistant',e.message,{error:true});setStatus('REQUEST FAILED','offline');}
+  if(e.name==='AbortError'){if(live){live.box.classList.add('error');renderMessageContent(live.body,full+(full?'\n\n':'')+'[Generation stopped]');}else addMessage('assistant','Generation stopped.',{error:true});setStatus('GENERATION STOPPED','online');}
+  else{if(live){live.box.classList.add('error');renderMessageContent(live.body,full+(full?'\n\n':'')+'Error: '+e.message);}else addMessage('assistant',e.message,{error:true});setStatus('REQUEST FAILED','offline');}
  }finally{
   aborter=null;setBusy(false);input.focus();persistActive();
  }
@@ -337,8 +370,8 @@ function applyEdit(){
 async function sendMessageWithExisting(){
  if(busy)return;const modelAtSend=currentModel();setBusy(true);setStatus('REGENERATING RESPONSE','online');showTyping();let live=null,full='';aborter=new AbortController();
  try{
-  const answer=await requestCompletion(history,aborter.signal,token=>{if(!live){$('typing')?.remove();live=addMessage('assistant','')}full+=token;live.body.textContent=full;scrollBottom()});
-  $('typing')?.remove();if(!live)live=addMessage('assistant',answer);else live.body.textContent=answer;
+  const answer=await requestCompletion(history,aborter.signal,token=>{if(!live){$('typing')?.remove();live=addMessage('assistant','')}full+=token;renderMessageContent(live.body,full);scrollBottom()});
+  $('typing')?.remove();if(!live)live=addMessage('assistant',answer);else renderMessageContent(live.body,answer);
   history.push({role:'assistant',content:answer});setStatus('GATEWAY ONLINE','online');
  }catch(e){$('typing')?.remove();addMessage('assistant',e.name==='AbortError'?'Generation stopped.':e.message,{error:true});setStatus('REQUEST FAILED','offline')}
  finally{aborter=null;setBusy(false);persistActive()}
