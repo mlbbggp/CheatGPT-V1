@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
@@ -11,13 +12,9 @@ const API_KEY = process.env.LLM_API_KEY;
 app.use(cors());
 app.use(express.json());
 
-// --- NEW: Root Route for Browser Check ---
+// --- SERVE THE UI ---
 app.get('/', (req, res) => {
-    res.json({
-        status: "ONLINE",
-        service: "DARKGPT Gateway",
-        endpoints: ["/health", "/v1/models", "/v1/chat/completions"]
-    });
+    res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 // 1. Health Check Endpoint
@@ -33,22 +30,18 @@ app.get('/health', (req, res) => {
 app.get('/v1/models', async (req, res) => {
     try {
         if (!API_KEY) {
-            console.warn('LLM_API_KEY missing. Returning fallback model list.');
             return res.json({ data: [{ id: 'default-model' }] });
         }
 
         const response = await fetch(`${UPSTREAM_URL}/models`, {
             headers: {
                 'Authorization': `Bearer ${API_KEY}`,
-                'HTTP-Referer': 'https://darkgpt.app',
+                'HTTP-Referer': 'https://cheatgpt-v1-1.onrender.com',
                 'X-Title': 'DARKGPT'
             }
         });
         
-        if (!response.ok) {
-            throw new Error(`Upstream returned ${response.status}`);
-        }
-
+        if (!response.ok) throw new Error(`Upstream returned ${response.status}`);
         const data = await response.json();
         res.json(data);
     } catch (error) {
@@ -73,7 +66,7 @@ app.post('/v1/chat/completions', async (req, res) => {
             headers: {
                 'Authorization': `Bearer ${API_KEY}`,
                 'Content-Type': 'application/json',
-                'HTTP-Referer': 'https://darkgpt.app',
+                'HTTP-Referer': 'https://cheatgpt-v1-1.onrender.com',
                 'X-Title': 'DARKGPT'
             },
             body: JSON.stringify(body)
@@ -81,10 +74,7 @@ app.post('/v1/chat/completions', async (req, res) => {
 
         const data = await response.json();
 
-        if (!response.ok) {
-            return res.status(response.status).json(data);
-        }
-
+        if (!response.ok) return res.status(response.status).json(data);
         res.json(data);
     } catch (error) {
         console.error('Chat Error:', error.message);
@@ -96,5 +86,4 @@ app.post('/v1/chat/completions', async (req, res) => {
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`[DARKGPT GATEWAY] Listening on port ${PORT}`);
-    console.log(`[UPSTREAM] ${UPSTREAM_URL}`);
 });
