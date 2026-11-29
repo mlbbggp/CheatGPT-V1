@@ -33,6 +33,34 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .message-content .code-block pre{margin:0;padding:12px;border:0;border-radius:0;background:transparent;white-space:pre;overflow:auto;max-width:100%}
 .message-content .code-block code{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e8edf7}
 
+
+/* DARKGPT terminal-style AI code output */
+.message.bot:has(.code-block) .message-content{padding-top:4px}
+.message.bot:has(.code-block) .message-content .code-block{
+  position:relative;margin:14px 0 16px;border:1px solid #293448;border-radius:12px;
+  overflow:hidden;background:linear-gradient(180deg,#0b1019 0%,#070a10 100%);
+  box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.025)
+}
+.code-header{min-height:38px;padding:8px 11px;background:linear-gradient(90deg,#151e2c,#101722);border-bottom:1px solid #293448}
+.code-header-left{display:flex;align-items:center;gap:9px;min-width:0}
+.terminal-lights{display:flex;align-items:center;gap:5px;flex:none}
+.terminal-lights i{display:block;width:7px;height:7px;border-radius:50%;background:#ff5f57;box-shadow:0 0 7px rgba(255,95,87,.25)}
+.terminal-lights i:nth-child(2){background:#febc2e;box-shadow:0 0 7px rgba(254,188,46,.2)}
+.terminal-lights i:nth-child(3){background:#28c840;box-shadow:0 0 7px rgba(40,200,64,.2)}
+.code-output-tag{font:700 9px/1.2 ui-monospace,monospace;letter-spacing:1.3px;color:#8da0bb;white-space:nowrap}
+.code-language{color:#e3eaf6;font-size:10px;letter-spacing:1px}
+.code-header-right{display:flex;align-items:center;gap:9px}
+.code-header-right:before{content:"AI GENERATED";font:700 8px ui-monospace,monospace;letter-spacing:1px;color:#63758f}
+.copy-code-btn{border:1px solid #394b65;background:#1a2637;color:#dce8fa;border-radius:6px;padding:6px 10px;font:800 9px ui-monospace,monospace;letter-spacing:.8px;transition:.18s}
+.copy-code-btn:hover{border-color:#e34a63;background:#2a1c2a;color:#fff}
+.copy-code-btn.copied{border-color:#35c98b;background:#102a24;color:#63e6ad}
+.message.bot:has(.code-block) .code-block pre{position:relative;padding:16px 17px 18px;max-height:560px;overflow:auto;scrollbar-width:thin;scrollbar-color:#394b65 #090e16}
+.message.bot:has(.code-block) .code-block code{display:block;color:#d9e5f5;font:12px/1.75 "SFMono-Regular",Consolas,"Liberation Mono",monospace;tab-size:2}
+.message.bot:has(.code-block) .code-block pre:before{content:"❯";position:absolute;left:7px;top:17px;color:#e34a63;font:700 11px ui-monospace,monospace;opacity:.9}
+.message.bot:has(.code-block) .code-block code{padding-left:5px}
+.message.bot:has(.code-block) .message-head .role{color:#ff7188}
+@media(max-width:600px){.code-header-right:before{display:none}.message.bot:has(.code-block) .code-block pre{padding:13px 12px}.message.bot:has(.code-block) .code-block code{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -126,13 +154,19 @@ function renderMessageContent(container,content){
   const codeText=match[2];
   const block=document.createElement('section');block.className='code-block';
   const bar=document.createElement('div');bar.className='code-header';
+  const left=document.createElement('div');left.className='code-header-left';
+  const lights=document.createElement('span');lights.className='terminal-lights';
+  for(let i=0;i<3;i++){const dot=document.createElement('i');lights.append(dot)}
+  const tag=document.createElement('span');tag.className='code-output-tag';tag.textContent='TERMINAL / OUTPUT';
   const lang=document.createElement('span');lang.className='code-language';lang.textContent=language;
+  left.append(lights,tag,lang);
+  const right=document.createElement('div');right.className='code-header-right';
   const copy=document.createElement('button');copy.type='button';copy.className='copy-code-btn';copy.textContent='COPY CODE';
   copy.addEventListener('click',async()=>{
    try{await navigator.clipboard.writeText(codeText);copy.textContent='COPIED ✓';copy.classList.add('copied');setTimeout(()=>{copy.textContent='COPY CODE';copy.classList.remove('copied')},1500)}
    catch{const ta=document.createElement('textarea');ta.value=codeText;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();copy.textContent=ok?'COPIED ✓':'COPY FAILED';if(ok)copy.classList.add('copied');setTimeout(()=>{copy.textContent='COPY CODE';copy.classList.remove('copied')},1500)}
   });
-  bar.append(lang,copy);
+  right.append(copy);bar.append(left,right);
   const pre=document.createElement('pre');const code=document.createElement('code');code.textContent=codeText;pre.append(code);
   block.append(bar,pre);container.append(block);cursor=fence.lastIndex;
  }
