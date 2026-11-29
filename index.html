@@ -23,161 +23,187 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
 .overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.overlay.open{display:flex}.modal{width:min(520px,100%);max-height:85dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 20px 80px #0009}.modal h3{margin:0 0 15px}.field{display:grid;gap:6px;margin:13px 0}.field label{color:var(--muted);font-size:12px}.field textarea,.field input{width:100%;background:#090b10;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}.field textarea{min-height:110px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
 @media(max-width:600px){header{height:58px;padding:0 12px}.statusbar{padding:0 12px}#chatContainer{padding:17px 12px}.message{max-width:92%}.composer-wrap{padding-left:10px;padding-right:10px}.brand h1{font-size:13px}.header-actions .label{display:none}}
 </style>
-<style>
-.message{position:relative}.roleline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
-.more-wrap{position:relative}.more{border:0;background:transparent;color:#aaa;font-size:20px;padding:0 5px}.menu{display:none;position:absolute;right:0;top:24px;z-index:4;min-width:155px;padding:5px;background:#191b23;border:1px solid #49303a;border-radius:9px;box-shadow:0 10px 30px #000b}.menu.open{display:block}.menu button{display:block;width:100%;text-align:left;padding:9px;background:transparent;color:white;border:0;border-radius:5px;font-size:12px}.menu button:hover{background:#39202a}
-.msg-body{white-space:pre-wrap;overflow-wrap:anywhere}.overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}.overlay.open{display:flex}.modal{width:min(520px,100%);max-height:85dvh;overflow:auto;background:#101219;border:1px solid #39313a;border-radius:14px;padding:17px;box-shadow:0 20px 80px #000}.modal h3{margin:0 0 14px}.modal label{display:grid;gap:6px;margin:12px 0;color:#aaa;font-size:12px}.modal textarea,.modal input,.search{width:100%;background:#08090d;border:1px solid #39313a;border-radius:8px;padding:10px;color:white}.modal textarea{min-height:90px}.search{margin-bottom:10px}.model-list,.saved-list{display:flex;flex-direction:column;gap:7px;max-height:45dvh;overflow:auto;margin-top:10px}.model-option,.saved-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#191b23;border:1px solid #39313a;border-radius:8px;padding:10px;color:white;text-align:left}.model-option.active{border-color:var(--primary-red)}.saved-item small{display:block;color:#999}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.empty{color:#999;text-align:center;padding:15px;font-size:12px}
-</style></head>
+</head>
 <body>
 <header>
-  <div class="brand"><div class="logo">D</div><div><h1>DARKGPT</h1><small>AI CONVERSATION TERMINAL · V3</small></div></div>
+  <div class="brand"><div class="logo">D</div><div><h1>DARKGPT</h1><small>AI CONVERSATION TERMINAL</small></div></div>
   <div class="header-actions">
-    <button class="icon-btn" id="saveChatBtn">▣ Save Chat</button>
-    <button class="icon-btn" id="savedChatsBtn" title="Saved chats">▤</button>
-    <button class="icon-btn" id="newChatBtn" title="New chat">＋</button>
-    <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+    <button class="icon-btn" id="newChatBtn" title="New chat">＋ <span class="label">New chat</span></button>
+    <button class="icon-btn" id="settingsBtn" title="Settings">⚙ <span class="label">Settings</span></button>
   </div>
 </header>
-<div class="controls">
-  <div class="status-text"><span id="statusLed"></span><span id="statusMsg">CONNECTING...</span></div>
-  <button class="icon-btn" id="openModels">✦ <span id="modelLabel">Loading models…</span>⌄</button>
+<div class="statusbar">
+  <div class="status"><span class="led" id="statusLed"></span><span id="statusMsg">CONNECTING TO GATEWAY</span></div>
+  <select id="modelSelect" aria-label="Choose model" disabled><option>Loading models…</option></select>
 </div>
 <main>
-  <div id="chatContainer">
-    <div class="welcome" id="welcome"><div class="orb">✦</div><h2>What are we building today?</h2><p>Streamed AI replies · model search · saved conversations</p>
-      <div class="suggestions"><button class="icon-btn" data-prompt="Help me debug this code:">Debug code</button><button class="icon-btn" data-prompt="Design a modern web app for">Build a web app</button><button class="icon-btn" data-prompt="Explain this concept clearly:">Explain a concept</button></div>
+  <section id="chatContainer" aria-live="polite">
+    <div class="welcome" id="welcome">
+      <div class="orb">✦</div><h2>What are we building today?</h2>
+      <p>Ask a question, debug code, or start a new project.</p>
+      <div class="suggestions">
+        <button class="secondary" data-prompt="Help me debug this code:">Debug code</button>
+        <button class="secondary" data-prompt="Design a modern web app for">Build a web app</button>
+        <button class="secondary" data-prompt="Explain this concept clearly:">Explain a concept</button>
+      </div>
     </div>
-  </div>
-  <div class="input-area">
-    <div id="editBanner" style="display:none;color:#ff91a5;font-size:11px;margin-bottom:6px">EDITING MESSAGE — submit to update and regenerate · <button class="tiny" id="cancelEdit">Cancel</button></div>
-    <textarea id="messageInput" placeholder="Message DARKGPT… (Enter to send, Shift+Enter for newline)" rows="2"></textarea>
-    <button id="sendBtn">SEND ↑</button>
+  </section>
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="messageInput" rows="1" placeholder="Message DARKGPT… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+      <button class="send" id="sendBtn">SEND ↑</button>
+    </div>
+    <div class="composer-foot"><span>Shift + Enter for a new line</span><span id="tokenHint">Conversation is saved on this device</span></div>
   </div>
 </main>
-
-<div class="overlay" id="settingsOverlay"><div class="modal">
-  <h3>Chat settings</h3>
-  <label>System instructions<textarea id="systemPrompt"></textarea></label>
-  <label>Chat API endpoint<input id="apiPath" value="/v1/chat/completions"></label>
-  <label>Health endpoint<input id="healthPath" value="/health"></label>
-  <div class="modal-actions"><button class="icon-btn" data-close="settingsOverlay">Cancel</button><button class="send" id="saveSettings">Save</button></div>
-</div></div>
-<div class="overlay" id="modelsOverlay"><div class="modal">
-  <h3>Select AI Model</h3><input id="modelSearch" class="search" placeholder="⌕ Search models…">
-  <button class="icon-btn" id="refreshModels">↻ Refresh models</button><span id="modelCount"></span>
-  <div id="modelList" class="model-list"></div>
-  <div class="modal-actions"><button class="icon-btn" data-close="modelsOverlay">Close</button></div>
-</div></div>
-<div class="overlay" id="savedOverlay"><div class="modal">
-  <h3>Saved Chats</h3><div id="savedList" class="saved-list"></div>
-  <div class="modal-actions"><button class="icon-btn" data-close="savedOverlay">Close</button></div>
-</div></div>
-
-<style>
-.message{position:relative}.roleline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
-.role{font-size:.7rem;font-weight:bold;letter-spacing:1px;color:var(--text-dim)}
-.more-wrap{position:relative}.more{border:0;background:transparent;color:#aaa;font-size:20px;padding:0 5px}.menu{display:none;position:absolute;right:0;top:24px;z-index:4;min-width:155px;padding:5px;background:#191b23;border:1px solid #49303a;border-radius:9px;box-shadow:0 10px 30px #000b}.menu.open{display:block}.menu button{display:block;width:100%;text-align:left;padding:9px;background:transparent;color:white;border:0;border-radius:5px;font-size:12px}.menu button:hover{background:#39202a}
-.msg-body{white-space:pre-wrap;overflow-wrap:anywhere}.tiny{background:none;border:0;color:#ff9aad}
-.overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}.overlay.open{display:flex}.modal{width:min(520px,100%);max-height:85dvh;overflow:auto;background:#101219;border:1px solid #39313a;border-radius:14px;padding:17px;box-shadow:0 20px 80px #000}.modal h3{margin:0 0 14px;color:white}.modal label{display:grid;gap:6px;margin:12px 0;color:#aaa;font-size:12px}.modal textarea,.modal input,.search{width:100%;background:#08090d;border:1px solid #39313a;border-radius:8px;padding:10px;color:white}.modal textarea{min-height:90px}.search{margin-bottom:10px}.model-list,.saved-list{display:flex;flex-direction:column;gap:7px;max-height:45dvh;overflow:auto;margin-top:10px}.model-option,.saved-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#191b23;border:1px solid #39313a;border-radius:8px;padding:10px;color:white;text-align:left}.model-option.active{border-color:var(--primary-red)}.saved-item small{display:block;color:#999}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.empty{color:#999;text-align:center;padding:15px;font-size:12px}
-</style>
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <h3 id="settingsTitle">Chat settings</h3>
+    <div class="field"><label for="systemPrompt">System instructions</label><textarea id="systemPrompt"></textarea></div>
+    <div class="field"><label for="apiPath">Chat API endpoint</label><input id="apiPath" value="/v1/chat/completions"></div>
+    <div class="field"><label for="healthPath">Health endpoint</label><input id="healthPath" value="/health"></div>
+    <div class="modal-actions"><button class="secondary" id="closeSettings">Cancel</button><button class="send" id="saveSettings">Save settings</button></div>
+  </div>
+</div>
 <script>
-(()=>{
-'use strict';
-const $=id=>document.getElementById(id), chat=$('chatContainer'), input=$('messageInput'), send=$('sendBtn');
-const CHAT_KEY='darkgpt_saved_chats_v3', ACTIVE_KEY='darkgpt_active_v3', SETTINGS_KEY='darkgpt_settings_v3';
-const defaultSystem='You are DARKGPT, a helpful expert AI assistant. Be accurate, direct, and provide complete answers.';
-let settings={apiPath:'/v1/chat/completions',healthPath:'/health',systemPrompt:defaultSystem};
-let history=[{role:'system',content:defaultSystem}], models=[], busy=false, aborter=null, editingIndex=null, activeId='chat-'+Date.now();
-const getSaved=()=>{try{return JSON.parse(localStorage.getItem(CHAT_KEY)||'[]')}catch{return []}};
-function status(t,online=true){$('statusMsg').textContent=t;$('statusLed').style.backgroundColor=online?'#00ff75':'#ff0033';$('statusLed').style.boxShadow='0 0 9px '+(online?'#00ff75':'#ff0033')}
-function saveActive(){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify({id:activeId,history}))}catch{}}
-function scroll(){chat.scrollTop=chat.scrollHeight}
-function addMessage(role,text,index,error=false){
-  $('welcome')?.remove();
-  const el=document.createElement('div');el.className='message '+(role==='user'?'user':'bot')+(error?' error':'');el.dataset.index=index;
-  const line=document.createElement('div');line.className='roleline';
-  const label=document.createElement('div');label.className='role';label.textContent=role==='user'?'YOU':error?'ERROR':'DARKGPT';line.append(label);
-  if(!error){
-    const wrap=document.createElement('div');wrap.className='more-wrap';
-    const trigger=document.createElement('button');trigger.className='more';trigger.textContent='⋮';trigger.title='Message options';
-    const menu=document.createElement('div');menu.className='menu';
-    [['Copy','copy'],['Select text','select'],...(role==='user'?[['Edit Message','edit']]:[]),['Share','share']].forEach(([title,action])=>{
-      const b=document.createElement('button');b.textContent=title;b.onclick=()=>messageAction(action,el);menu.append(b)
-    });
-    trigger.onclick=e=>{e.stopPropagation();document.querySelectorAll('.menu.open').forEach(m=>m!==menu&&m.classList.remove('open'));menu.classList.toggle('open')};
-    wrap.append(trigger,menu);line.append(wrap);
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const chat = $('chatContainer'), input = $('messageInput'), send = $('sendBtn');
+  const led = $('statusLed'), status = $('statusMsg'), model = $('modelSelect');
+  const STORAGE_KEY = 'darkgpt_chat_v2';
+  const SETTINGS_KEY = 'darkgpt_settings_v2';
+  const defaultSystem = 'You are DARKGPT, a helpful expert AI assistant. Be accurate, direct, and provide complete answers.';
+  let history = [{role:'system',content:defaultSystem}], busy = false, aborter = null;
+  let settings = {apiPath:'/v1/chat/completions',healthPath:'/health',systemPrompt:defaultSystem};
+
+  function setStatus(message, state='online') {
+    status.textContent = message;
+    led.className = 'led ' + state;
   }
-  const body=document.createElement('div');body.className='msg-body';body.textContent=text||'';el.append(line,body);chat.append(el);scroll();return {el,body};
-}
-async function messageAction(action,el){
-  const body=el.querySelector('.msg-body'),text=body.textContent,idx=Number(el.dataset.index);el.querySelector('.menu')?.classList.remove('open');
-  if(action==='copy'){try{await navigator.clipboard.writeText(text);status('MESSAGE COPIED')}catch{status('COPY FAILED',false)}}
-  if(action==='select'){const r=document.createRange();r.selectNodeContents(body);const s=getSelection();s.removeAllRanges();s.addRange(r)}
-  if(action==='share'){try{if(navigator.share)await navigator.share({title:'DARKGPT message',text});else{await navigator.clipboard.writeText(text);status('TEXT COPIED TO SHARE')}}catch(e){if(e.name!=='AbortError')status('SHARE FAILED',false)}}
-  if(action==='edit'&&history[idx]?.role==='user'){editingIndex=idx;input.value=history[idx].content;$('editBanner').style.display='block';resize();input.focus()}
-}
-document.addEventListener('click',e=>{if(!e.target.closest('.more-wrap'))document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'))});
-function resize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'}
-function persist(){saveActive()}
-function loadSettings(){try{settings={...settings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch{}$('systemPrompt').value=settings.systemPrompt;$('apiPath').value=settings.apiPath;$('healthPath').value=settings.healthPath;history[0].content=settings.systemPrompt}
-async function jsonRequest(url,opts={}){const r=await fetch(url,opts),t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch{throw Error('Invalid response from server (HTTP '+r.status+')')}if(!r.ok)throw Error(d.error?.message||d.message||'HTTP '+r.status);return d}
-async function health(){try{await jsonRequest(settings.healthPath);status('GATEWAY ONLINE')}catch{status('GATEWAY OFFLINE',false)}}
-function currentModel(){return localStorage.getItem('darkgpt_model_v3')||models[0]?.id||'default'}
-function renderModels(){
- const box=$('modelList'),q=$('modelSearch').value.toLowerCase();box.replaceChildren();
- const found=models.filter(m=>m.id.toLowerCase().includes(q));$('modelCount').textContent=found.length+' models';
- if(!found.length){const e=document.createElement('div');e.className='empty';e.textContent='No matching models';box.append(e);return}
- found.forEach(m=>{const b=document.createElement('button');b.className='model-option'+(m.id===currentModel()?' active':'');const name=document.createElement('span');name.textContent=m.id;const tag=document.createElement('small');tag.textContent=m.id===currentModel()?'SELECTED':'Select';b.append(name,tag);b.onclick=()=>{localStorage.setItem('darkgpt_model_v3',m.id);$('modelLabel').textContent=m.id;renderModels();$('modelsOverlay').classList.remove('open')};box.append(b)})
-}
-async function fetchModels(){try{const d=await jsonRequest('/v1/models');models=Array.isArray(d.data)?d.data.filter(x=>x&&x.id):[]}catch{models=[]}if(!models.length)models=[{id:'default'}];$('modelLabel').textContent=currentModel();renderModels()}
-async function readSSE(response,onChunk){
- const reader=response.body.getReader(),decoder=new TextDecoder();let buf='',full='';
- while(true){const {value,done}=await reader.read();if(done)break;buf+=decoder.decode(value,{stream:true});const blocks=buf.split(/\r?\n\r?\n/);buf=blocks.pop();
-  for(const block of blocks)for(const line of block.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(data==='[DONE]')return full;try{const obj=JSON.parse(data),delta=obj.choices?.[0]?.delta?.content;if(typeof delta==='string'&&delta){full+=delta;onChunk(full)}}catch{}}
- }
- return full;
-}
-async function sendMessage(){
- const text=input.value.trim();if(!text||busy)return;let idx;
- if(editingIndex!==null){idx=editingIndex;history=history.slice(0,idx);history.push({role:'user',content:text});chat.querySelectorAll('.message').forEach(el=>{if(Number(el.dataset.index)>=idx)el.remove()});editingIndex=null;$('editBanner').style.display='none'}
- else{idx=history.length;history.push({role:'user',content:text)}
- input.value='';resize();addMessage('user',text,idx);persist();busy=true;input.disabled=true;send.disabled=true;send.textContent='…';status('GENERATING');const typing=document.createElement('div');typing.id='typing';typing.className='message bot';typing.textContent='DARKGPT is thinking…';chat.append(typing);scroll();aborter=new AbortController();
- try{
-  const r=await fetch(settings.apiPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:currentModel(),messages:history,stream:true}),signal:aborter.signal});
-  if(!r.ok){let msg='HTTP '+r.status;try{const d=await r.json();msg=d.error?.message||msg}catch{}throw Error(msg)}
-  let output='';
-  if((r.headers.get('content-type')||'').includes('text/event-stream')&&r.body){
-    const node=addMessage('assistant','',history.length);$('typing')?.remove();output=await readSSE(r,s=>{node.body.textContent=s;scroll()});
-  }else{
-    const d=await r.json(),content=d.choices?.[0]?.message?.content;
-    output=typeof content==='string'?content:Array.isArray(content)?content.map(x=>x.text||'').join(''):'';
-    $('typing')?.remove();if(!output)throw Error('API returned an empty assistant message');addMessage('assistant',output,history.length);
+  function safeText(value) { return String(value ?? ''); }
+  function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
+  function removeWelcome() { const w=$('welcome'); if(w) w.remove(); }
+  function appendMessage(role, content, isError=false) {
+    removeWelcome();
+    const box=document.createElement('article');
+    box.className='message '+(role==='user'?'user':'bot')+(isError?' error':'');
+    const label=document.createElement('div'); label.className='role';
+    label.textContent=role==='user'?'YOU':(isError?'ERROR':'DARKGPT');
+    const body=document.createElement('div'); body.textContent=safeText(content);
+    box.append(label,body);
+    if(role!=='user'&&!isError){
+      const tools=document.createElement('div');tools.className='msg-tools';
+      const copy=document.createElement('button');copy.className='tiny';copy.textContent='Copy response';
+      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}});
+      tools.append(copy);box.append(tools);
+    }
+    chat.append(box);scrollBottom();return box;
   }
-  $('typing')?.remove();if(!output)throw Error('Empty model response');history.push({role:'assistant',content:output});persist();status('GATEWAY ONLINE');
- }catch(e){$('typing')?.remove();if(e.name==='AbortError')status('GENERATION STOPPED');else{addMessage('assistant',e.message||'Request failed',history.length,true);status('REQUEST FAILED',false)}}
- finally{busy=false;aborter=null;input.disabled=false;send.disabled=false;send.textContent='SEND ↑';input.focus()}
-}
-function saveChat(){
- const msgs=history.filter(x=>x.role==='user');if(!msgs.length){status('NO MESSAGES TO SAVE',false);return}
- const title=(msgs[0].content||'New chat').slice(0,60),list=getSaved(),entry={id:activeId,title,updatedAt:Date.now(),history:JSON.parse(JSON.stringify(history))},i=list.findIndex(x=>x.id===activeId);
- if(i>=0)list[i]=entry;else list.unshift(entry);try{localStorage.setItem(CHAT_KEY,JSON.stringify(list));saveActive();status('CHAT SAVED')}catch{status('SAVE FAILED — STORAGE FULL',false)}
-}
-function showSaved(){
- const box=$('savedList');box.replaceChildren();const list=getSaved().sort((a,b)=>b.updatedAt-a.updatedAt);
- if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='No saved chats yet. Press Save Chat to store this conversation.';box.append(e)}
- list.forEach(item=>{const row=document.createElement('div');row.className='saved-item';const info=document.createElement('span'),title=document.createElement('b'),date=document.createElement('small');title.textContent=item.title;date.textContent=new Date(item.updatedAt).toLocaleString();info.append(title,date);const open=document.createElement('button');open.className='icon-btn';open.textContent='Open';open.onclick=()=>{if(busy)aborter?.abort();activeId=item.id;history=item.history;chat.replaceChildren();history.forEach((m,i)=>{if(m.role!=='system')addMessage(m.role==='user'?'user':'assistant',m.content,i)});saveActive();$('savedOverlay').classList.remove('open');status('CHAT LOADED')};const del=document.createElement('button');del.className='icon-btn';del.textContent='Delete';del.onclick=()=>{localStorage.setItem(CHAT_KEY,JSON.stringify(getSaved().filter(x=>x.id!==item.id)));showSaved()};row.append(info,open,del);box.append(row)});
- $('savedOverlay').classList.add('open')
-}
-function newChat(){if(busy)aborter?.abort();activeId='chat-'+Date.now();history=[{role:'system',content:settings.systemPrompt}];chat.replaceChildren();const w=document.createElement('div');w.className='welcome';w.id='welcome';w.innerHTML='<div class="orb">✦</div><h2>New conversation</h2><p>Start a fresh chat.</p>';chat.append(w);editingIndex=null;$('editBanner').style.display='none';input.value='';persist();status('READY')}
-$('sendBtn').onclick=sendMessage;input.addEventListener('input',resize);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});
-$('saveChatBtn').onclick=saveChat;$('savedChatsBtn').onclick=showSaved;$('newChatBtn').onclick=newChat;
-$('settingsBtn').onclick=()=>$('settingsOverlay').classList.add('open');$('openModels').onclick=()=>$('modelsOverlay').classList.add('open');
-$('modelSearch').oninput=renderModels;$('refreshModels').onclick=fetchModels;$('cancelEdit').onclick=()=>{editingIndex=null;input.value='';$('editBanner').style.display='none';resize()};
-$('saveSettings').onclick=()=>{settings.systemPrompt=$('systemPrompt').value.trim()||defaultSystem;settings.apiPath=$('apiPath').value.trim()||'/v1/chat/completions';settings.healthPath=$('healthPath').value.trim()||'/health';history[0]={role:'system',content:settings.systemPrompt};localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));persist();$('settingsOverlay').classList.remove('open');health()};
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$ (b.dataset.close).classList.remove('open'));
-document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
-document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{input.value=b.dataset.prompt+' ';input.focus();resize()});
-loadSettings();try{const a=JSON.parse(localStorage.getItem(ACTIVE_KEY)||'null');if(a?.history){activeId=a.id;history=a.history;history.forEach((m,i)=>{if(m.role!=='system')addMessage(m.role==='user'?'user':'assistant',m.content,i)})}}catch{}health();fetchModels();
+  function showTyping(){
+    const el=document.createElement('div');el.className='typing';el.id='typing';
+    el.innerHTML='<span class="role">DARKGPT IS THINKING</span><div class="dots"><span></span><span></span><span></span></div>';
+    chat.append(el);scrollBottom();
+  }
+  function persist(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));}catch(e){setStatus('LOCAL STORAGE UNAVAILABLE','offline');}
+  }
+  function restore(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+      if(Array.isArray(saved)&&saved.length){
+        history=saved.filter(m=>m&&['system','user','assistant'].includes(m.role)&&typeof m.content==='string');
+        if(!history.some(m=>m.role==='system'))history.unshift({role:'system',content:settings.systemPrompt});
+        history.filter(m=>m.role!=='system').forEach(m=>appendMessage(m.role==='user'?'user':'assistant',m.content));
+      }
+    }catch{history=[{role:'system',content:settings.systemPrompt}];}
+  }
+  function loadSettings(){
+    try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(s&&typeof s==='object')settings={...settings,...s};}catch{}
+    $('systemPrompt').value=settings.systemPrompt;
+    $('apiPath').value=settings.apiPath;
+    $('healthPath').value=settings.healthPath;
+    history[0].content=settings.systemPrompt;
+  }
+  async function requestJSON(url, options={}){
+    const response=await fetch(url,options);
+    const raw=await response.text();
+    let data={};
+    try{data=raw?JSON.parse(raw):{};}catch{throw new Error(`Server returned invalid JSON (HTTP ${response.status}).`);}
+    if(!response.ok)throw new Error(data?.error?.message||data?.message||`Request failed (HTTP ${response.status}).`);
+    return data;
+  }
+  async function checkHealth(){
+    try{await requestJSON(settings.healthPath);setStatus('GATEWAY ONLINE','online');}
+    catch{setStatus('GATEWAY UNREACHABLE','offline');}
+  }
+  async function fetchModels(){
+    try{
+      const data=await requestJSON('/v1/models');
+      const models=Array.isArray(data.data)?data.data:[];
+      model.replaceChildren();
+      if(models.length){
+        models.forEach(item=>{if(item&&item.id){const opt=document.createElement('option');opt.value=item.id;opt.textContent=item.id;model.append(opt);}});
+      }
+      if(!model.options.length){const opt=document.createElement('option');opt.value='default';opt.textContent='Default model';model.append(opt);}
+      model.disabled=false;
+    }catch{
+      model.replaceChildren();const opt=document.createElement('option');opt.value='default';opt.textContent='Default model';model.append(opt);model.disabled=false;
+    }
+  }
+  async function sendMessage(){
+    const text=input.value.trim();if(!text||busy)return;
+    const selectedModel=model.value||'default';
+    input.value='';resizeInput();appendMessage('user',text);
+    history.push({role:'user',content:text});persist();
+    busy=true;input.disabled=true;send.disabled=true;send.textContent='…';setStatus('GENERATING','online');showTyping();
+    aborter=new AbortController();
+    try{
+      const data=await requestJSON(settings.apiPath,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:selectedModel,messages:history}),
+        signal:aborter.signal
+      });
+      const reply=data?.choices?.[0]?.message?.content;
+      if(typeof reply!=='string'&&typeof reply!=='object')throw new Error('The API response did not contain a message.');
+      const output=typeof reply==='string'?reply:JSON.stringify(reply);
+      $('typing')?.remove();appendMessage('assistant',output);
+      history.push({role:'assistant',content:output});persist();setStatus('GATEWAY ONLINE','online');
+    }catch(error){
+      $('typing')?.remove();
+      const message=error.name==='AbortError'?'Generation stopped.':error.message||'Unexpected request error.';
+      appendMessage('assistant',message,true);
+      setStatus(error.name==='AbortError'?'GENERATION STOPPED':'REQUEST FAILED',error.name==='AbortError'?'online':'offline');
+    }finally{
+      busy=false;aborter=null;input.disabled=false;send.disabled=false;send.textContent='SEND ↑';input.focus();
+    }
+  }
+  function resizeInput(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';}
+  function newChat(){
+    if(busy&&aborter)aborter.abort();
+    history=[{role:'system',content:settings.systemPrompt}];
+    chat.replaceChildren();
+    const w=document.createElement('div');w.className='welcome';w.id='welcome';
+    w.innerHTML='<div class="orb">✦</div><h2>New conversation</h2><p>Your next idea starts here.</p>';
+    chat.append(w);persist();setStatus('READY','online');
+  }
+  $('sendBtn').addEventListener('click',sendMessage);
+  input.addEventListener('input',resizeInput);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+  $('newChatBtn').addEventListener('click',newChat);
+  $('settingsBtn').addEventListener('click',()=>$('settingsOverlay').classList.add('open'));
+  $('closeSettings').addEventListener('click',()=>$('settingsOverlay').classList.remove('open'));
+  $('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))$('settingsOverlay').classList.remove('open');});
+  $('saveSettings').addEventListener('click',()=>{
+    settings.systemPrompt=$('systemPrompt').value.trim()||defaultSystem;
+    settings.apiPath=$('apiPath').value.trim()||'/v1/chat/completions';
+    settings.healthPath=$('healthPath').value.trim()||'/health';
+    history[0]={role:'system',content:settings.systemPrompt};
+    try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));persist();}catch{}
+    $('settingsOverlay').classList.remove('open');checkHealth();
+  });
+  document.querySelectorAll('[data-prompt]').forEach(btn=>btn.addEventListener('click',()=>{input.value=btn.dataset.prompt+' ';input.focus();resizeInput();}));
+  loadSettings();restore();checkHealth();fetchModels();
 })();
 </script>
 </body>
