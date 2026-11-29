@@ -54,7 +54,7 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
     </section>
     <div class="composer-wrap">
       <div class="composer"><textarea id="messageInput" rows="1" placeholder="Message DARKGPT… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea><button class="send" id="sendBtn">SEND ↑</button></div>
-      <div class="composer-foot"><span>Streaming enabled when supported · Shift + Enter for newline</span><span id="saveState">Local chat storage active</span></div>
+      <div class="composer-foot"><span>Streaming with JSON fallback · max 4096 tokens by default · Shift + Enter for newline</span><span id="saveState">Local chat storage active</span></div>
     </div>
   </main>
 </div>
@@ -63,7 +63,8 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
   <div class="field"><label for="systemPrompt">System instructions</label><textarea id="systemPrompt"></textarea></div>
   <div class="field"><label for="apiPath">Chat API endpoint</label><input id="apiPath" value="/v1/chat/completions"></div>
   <div class="field"><label for="healthPath">Health endpoint</label><input id="healthPath" value="/health"></div>
-  <div class="field"><label><input type="checkbox" id="streamEnabled" checked style="width:auto;margin-right:7px"> Request streaming responses</label></div>
+  <div class="field"><label for="maxTokens">Maximum response tokens (default 4096)</label><input id="maxTokens" type="number" min="256" max="8192" step="256" value="4096"></div>
+  <div class="field"><label><input type="checkbox" id="streamEnabled" checked style="width:auto;margin-right:7px"> Request streaming responses (automatically retry without streaming if the proxy cannot handle SSE)</label></div>
   <div class="modal-actions"><button class="secondary" id="closeSettings">Cancel</button><button class="send" id="saveSettings">Save settings</button></div>
 </div></div>
 <div class="overlay" id="editOverlay" role="dialog" aria-modal="true" aria-labelledby="editTitle"><div class="modal">
@@ -78,7 +79,7 @@ const $=id=>document.getElementById(id);
 const chat=$('chatContainer'),input=$('messageInput'),send=$('sendBtn'),model=$('modelSelect');
 const STORAGE_KEY='darkgpt_v3_chats',SETTINGS_KEY='darkgpt_v3_settings',ACTIVE_KEY='darkgpt_v3_active';
 const defaultSystem='You are DARKGPT, a helpful expert AI assistant. Be accurate, direct, and provide complete answers.';
-let settings={apiPath:'/v1/chat/completions',healthPath:'/health',systemPrompt:defaultSystem,stream:true};
+let settings={apiPath:'/v1/chat/completions',healthPath:'/health',systemPrompt:defaultSystem,stream:true,maxTokens:4096};
 let conversations=[],activeId=null,history=[],busy=false,aborter=null,models=[],editingIndex=-1,toastTimer=null;
 
 function uid(){return 'c_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
@@ -95,7 +96,7 @@ function persistActive(){
 }
 function loadSettings(){
  try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(s&&typeof s==='object')settings={...settings,...s}}catch{}
- $('systemPrompt').value=settings.systemPrompt;$('apiPath').value=settings.apiPath;$('healthPath').value=settings.healthPath;$('streamEnabled').checked=settings.stream!==false;
+ $('systemPrompt').value=settings.systemPrompt;$('apiPath').value=settings.apiPath;$('healthPath').value=settings.healthPath;$('streamEnabled').checked=settings.stream!==false;$('maxTokens').value=Math.min(8192,Math.max(256,Number(settings.maxTokens)||4096));
 }
 function loadConversations(){
  try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');if(Array.isArray(saved))conversations=saved.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.messages));}catch{conversations=[]}
@@ -190,25 +191,75 @@ async function readStream(response,onToken){
  if(!full)throw new Error('The streaming API returned no message content.');
  return full;
 }
-async function requestCompletion(messages,signal,onToken){
- const url=settings.apiPath;
- if(settings.stream!==false){
-  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({model:currentModel(),messages,stream:true}),signal});
-  const type=(res.headers.get('content-type')||'').toLowerCase();
-  if(!res.ok){let detail='';try{const j=await res.json();detail=j?.error?.message||j?.message||''}catch{}throw new Error(detail||`Request failed (HTTP ${res.status}).`)}
-  if(type.includes('text/event-stream')||type.includes('application/x-ndjson')){
-   return await readStream(res,onToken);
-  }
-  // Some OpenAI-compatible gateways ignore stream:true and return a normal JSON completion.
-  let data;try{data=await res.json()}catch{throw new Error('Server returned neither a stream nor valid JSON.')}
-  const content=data?.choices?.[0]?.message?.content;
-  if(typeof content!=='string')throw new Error(data?.error?.message||'API response did not contain assistant content.');
-  onToken(content);return content;
+async function readErrorResponse(res){
+ const raw=await res.text();
+ if(!raw)return `Request failed (HTTP ${res.status}).`;
+ try{
+  const data=JSON.parse(raw);
+  return data?.error?.message||data?.error||data?.message||`Request failed (HTTP ${res.status}).`;
+ }catch{
+  return raw.slice(0,500)||`Request failed (HTTP ${res.status}).`;
  }
- const data=await requestJSON(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:currentModel(),messages,stream:false}),signal});
+}
+function tokenLimit(){
+ const n=Number(settings.maxTokens)||4096;
+ return Math.min(8192,Math.max(256,Math.floor(n)));
+}
+async function requestNonStreaming(messages,signal,onToken){
+ const res=await fetch(settings.apiPath,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({model:currentModel(),messages,stream:false,max_tokens:tokenLimit()}),signal});
+ if(!res.ok)throw new Error(await readErrorResponse(res));
+ const raw=await res.text();let data;
+ try{data=JSON.parse(raw)}catch{throw new Error('The proxy returned invalid JSON for a non-streaming request: '+raw.slice(0,240))}
+ if(data?.error)throw new Error(data.error.message||data.error);
  const content=data?.choices?.[0]?.message?.content;
  if(typeof content!=='string')throw new Error('API response did not contain assistant content.');
  onToken(content);return content;
+}
+async function requestCompletion(messages,signal,onToken){
+ if(settings.stream===false)return requestNonStreaming(messages,signal,onToken);
+ try{
+  const res=await fetch(settings.apiPath,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({model:currentModel(),messages,stream:true,max_tokens:tokenLimit()}),signal});
+  const type=(res.headers.get('content-type')||'').toLowerCase();
+  if(!res.ok){
+   const detail=await readErrorResponse(res);
+   if(/proxy error|unexpected token|not valid json|invalid json|event.stream|sse/i.test(detail)){
+    setStatus('PROXY SSE ISSUE — RETRYING JSON','online');
+    return await requestNonStreaming(messages,signal,onToken);
+   }
+   throw new Error(detail);
+  }
+  if(type.includes('text/event-stream')||type.includes('application/x-ndjson')){
+   try{return await readStream(res,onToken)}
+   catch(e){
+    if(signal.aborted)throw e;
+    if(/no message content|streaming body|invalid|unexpected/i.test(e.message)){
+     setStatus('STREAM INTERRUPTED — RETRYING JSON','online');
+     return await requestNonStreaming(messages,signal,onToken);
+    }
+    throw e;
+   }
+  }
+  const raw=await res.text();let data;
+  try{data=JSON.parse(raw)}catch{
+   if(/^\\s*data:/m.test(raw)){
+    const blob=new Blob([raw],{type:'text/event-stream'});
+    const streamResponse=new Response(blob,{headers:{'Content-Type':'text/event-stream'}});
+    return await readStream(streamResponse,onToken);
+   }
+   throw new Error('Server returned neither valid SSE nor JSON: '+raw.slice(0,240));
+  }
+  if(data?.error)throw new Error(data.error.message||data.error);
+  const content=data?.choices?.[0]?.message?.content;
+  if(typeof content!=='string')throw new Error('API response did not contain assistant content.');
+  onToken(content);return content;
+ }catch(e){
+  if(signal.aborted||e.name==='AbortError')throw e;
+  if(/proxy error|unexpected token|not valid json|invalid server response|server returned neither/i.test(e.message)){
+   setStatus('PROXY SSE ISSUE — RETRYING JSON','online');
+   return await requestNonStreaming(messages,signal,onToken);
+  }
+  throw e;
+ }
 }
 async function sendMessage(){
  if(busy){aborter?.abort();return}
@@ -308,7 +359,7 @@ $('savedSearch').addEventListener('input',renderSaved);
 $('settingsBtn').addEventListener('click',()=>$('settingsOverlay').classList.add('open'));
 $('closeSettings').addEventListener('click',()=>$('settingsOverlay').classList.remove('open'));
 $('saveSettings').addEventListener('click',()=>{
- settings.systemPrompt=$('systemPrompt').value.trim()||defaultSystem;settings.apiPath=$('apiPath').value.trim()||'/v1/chat/completions';settings.healthPath=$('healthPath').value.trim()||'/health';settings.stream=$('streamEnabled').checked;
+ settings.systemPrompt=$('systemPrompt').value.trim()||defaultSystem;settings.apiPath=$('apiPath').value.trim()||'/v1/chat/completions';settings.healthPath=$('healthPath').value.trim()||'/health';settings.stream=$('streamEnabled').checked;settings.maxTokens=Math.min(8192,Math.max(256,Number($('maxTokens').value)||4096));
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch{}
  history[0]={role:'system',content:settings.systemPrompt};$('settingsOverlay').classList.remove('open');checkHealth();notify('Settings saved');
 });
