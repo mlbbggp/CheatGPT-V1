@@ -1,348 +1,210 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DARKGPT // RED MATRIX</title>
-    <style>
-        :root {
-            --primary-red: #ff0033;
-            --dark-red: #8b0000;
-            --bg-dark: #050000;
-            --panel-bg: #0a0000;
-            --text-light: #ffffff;
-            --text-dim: #888888;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Courier New', Courier, monospace;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            background-image: linear-gradient(180deg, #0a0000 0%, var(--bg-dark) 100%);
-            color: var(--text-light);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--bg-dark); }
-        ::-webkit-scrollbar-thumb { background: var(--dark-red); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--primary-red); }
-
-        header {
-            text-align: center;
-            padding: 15px;
-            border-bottom: 1px solid var(--dark-red);
-            box-shadow: 0 0 15px rgba(255, 0, 51, 0.2);
-            background: rgba(5, 0, 0, 0.9);
-        }
-
-        h1 {
-            color: var(--primary-red);
-            font-size: 1.5rem;
-            letter-spacing: 4px;
-            text-shadow: 0 0 10px rgba(255, 0, 51, 0.8);
-        }
-
-        .controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 15px;
-            background: var(--panel-bg);
-            border-bottom: 1px solid var(--dark-red);
-        }
-
-        #statusLed {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: #ffaa00;
-            box-shadow: 0 0 10px #ffaa00;
-            margin-right: 8px;
-            display: inline-block;
-        }
-
-        .status-text {
-            font-size: 0.8rem;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            display: flex;
-            align-items: center;
-        }
-
-        select {
-            background: var(--bg-dark);
-            color: var(--primary-red);
-            border: 1px solid var(--dark-red);
-            padding: 5px 10px;
-            font-family: inherit;
-            font-size: 0.8rem;
-            outline: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        select:focus { box-shadow: 0 0 8px var(--primary-red); }
-
-        #chatContainer {
-            flex: 1;
-            padding: 15px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .message {
-            max-width: 85%;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            line-height: 1.4;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }
-
-        .message.user {
-            align-self: flex-end;
-            background: #1a0000;
-            border: 1px solid var(--primary-red);
-            color: var(--text-light);
-            box-shadow: 0 0 10px rgba(255, 0, 51, 0.1);
-        }
-
-        .message.bot {
-            align-self: flex-start;
-            background: var(--panel-bg);
-            border: 1px solid var(--dark-red);
-            color: var(--primary-red);
-        }
-
-        .message .role {
-            font-size: 0.7rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-            opacity: 0.7;
-            text-transform: uppercase;
-        }
-
-        .input-area {
-            padding: 15px;
-            background: var(--panel-bg);
-            border-top: 1px solid var(--dark-red);
-            display: flex;
-            gap: 10px;
-        }
-
-        textarea {
-            flex: 1;
-            background: var(--bg-dark);
-            border: 1px solid var(--dark-red);
-            color: var(--text-light);
-            padding: 10px;
-            font-family: inherit;
-            font-size: 0.9rem;
-            border-radius: 6px;
-            resize: none;
-            height: 50px;
-            outline: none;
-        }
-
-        textarea:focus { border-color: var(--primary-red); box-shadow: 0 0 8px rgba(255,0,51,0.5); }
-
-        button {
-            background: var(--primary-red);
-            color: var(--bg-dark);
-            border: none;
-            padding: 0 20px;
-            font-family: inherit;
-            font-weight: bold;
-            font-size: 0.9rem;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        button:hover { background: #ff3355; box-shadow: 0 0 15px var(--primary-red); }
-        button:disabled { background: var(--dark-red); cursor: not-allowed; color: var(--text-dim); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<title>DARKGPT // AI TERMINAL</title>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#101219;--panel2:#151923;--line:#292e3b;--red:#ff3155;--red2:#a80e2d;--text:#f4f5f7;--muted:#9299a8;--green:#3be49b}
+*{box-sizing:border-box}body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% -20%,#32101b 0,transparent 48%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column}
+button,select,textarea,input{font:inherit}button{cursor:pointer}
+header{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);background:#0b0d12eF}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--red),#7b102c);display:grid;place-items:center;font-weight:900;box-shadow:0 0 24px #ff315533}.brand h1{font-size:15px;letter-spacing:3px;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px}
+.header-actions{display:flex;gap:8px}.icon-btn,.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 11px}.icon-btn:hover,.secondary:hover{border-color:var(--red)}
+.statusbar{height:42px;flex:none;padding:0 18px;display:flex;align-items:center;justify-content:space-between;background:#0d0f15;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px}.status{display:flex;align-items:center;gap:8px}.led{width:8px;height:8px;border-radius:50%;background:#e5a33b;box-shadow:0 0 10px currentColor}.led.online{background:var(--green)}.led.offline{background:var(--red)}
+#modelSelect{max-width:55%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 9px;font-size:11px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;width:100%;margin:0 auto}
+#chatContainer{flex:1;overflow-y:auto;padding:24px 18px 18px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
+.welcome{margin:auto;text-align:center;max-width:520px;padding:30px 15px;color:var(--muted)}.welcome .orb{width:58px;height:58px;border:1px solid #792137;border-radius:18px;margin:0 auto 17px;display:grid;place-items:center;color:var(--red);font-size:25px;box-shadow:0 0 35px #ff31551c}.welcome h2{color:var(--text);font-size:22px;margin:0 0 7px}.welcome p{margin:0 0 20px}.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.suggestions button{font-size:12px}
+.message{max-width:min(82%,720px);padding:13px 15px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;position:relative}.message.user{align-self:flex-end;background:linear-gradient(135deg,#35111c,#211018);border:1px solid #7d263d}.message.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}.message.error{border-color:#8b2638;color:#ff9aaa}.role{font-size:10px;letter-spacing:1.3px;color:var(--muted);font-weight:700;margin-bottom:6px}.message.user .role{color:#ff8196}.message.bot .role{color:var(--red)}.msg-tools{display:flex;justify-content:flex-end;margin-top:8px}.tiny{background:transparent;border:0;color:var(--muted);font-size:11px;padding:3px 6px}.tiny:hover{color:var(--text)}
+.typing{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 15px;color:var(--muted)}.dots span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--red);margin:0 2px;animation:bounce 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes bounce{50%{transform:translateY(-4px);opacity:.45}}
+.composer-wrap{flex:none;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#0c0e14}.composer{display:flex;align-items:flex-end;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}.composer:focus-within{border-color:#a52b45;box-shadow:0 0 0 3px #ff315510}#messageInput{flex:1;min-height:42px;max-height:160px;resize:none;background:transparent;border:0;outline:0;color:var(--text);padding:10px 8px;line-height:1.45}#messageInput::placeholder{color:#737b8a}.send{height:42px;min-width:76px;border:0;border-radius:10px;background:var(--red);color:white;font-weight:800}.send:hover{background:#ff5270}.send:disabled{opacity:.45;cursor:not-allowed}.composer-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:7px 4px 0}
+.overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.overlay.open{display:flex}.modal{width:min(520px,100%);max-height:85dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 20px 80px #0009}.modal h3{margin:0 0 15px}.field{display:grid;gap:6px;margin:13px 0}.field label{color:var(--muted);font-size:12px}.field textarea,.field input{width:100%;background:#090b10;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}.field textarea{min-height:110px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+@media(max-width:600px){header{height:58px;padding:0 12px}.statusbar{padding:0 12px}#chatContainer{padding:17px 12px}.message{max-width:92%}.composer-wrap{padding-left:10px;padding-right:10px}.brand h1{font-size:13px}.header-actions .label{display:none}}
+</style>
 </head>
 <body>
-
-    <header>
-        <h1>D A R K G P T</h1>
-    </header>
-
-    <div class="controls">
-        <div class="status-text">
-            <span id="statusLed"></span>
-            <span id="statusMsg">CONNECTING...</span>
-        </div>
-        <select id="modelSelect" disabled>
-            <option>LOADING MODELS...</option>
-        </select>
+<header>
+  <div class="brand"><div class="logo">D</div><div><h1>DARKGPT</h1><small>AI CONVERSATION TERMINAL</small></div></div>
+  <div class="header-actions">
+    <button class="icon-btn" id="newChatBtn" title="New chat">＋ <span class="label">New chat</span></button>
+    <button class="icon-btn" id="settingsBtn" title="Settings">⚙ <span class="label">Settings</span></button>
+  </div>
+</header>
+<div class="statusbar">
+  <div class="status"><span class="led" id="statusLed"></span><span id="statusMsg">CONNECTING TO GATEWAY</span></div>
+  <select id="modelSelect" aria-label="Choose model" disabled><option>Loading models…</option></select>
+</div>
+<main>
+  <section id="chatContainer" aria-live="polite">
+    <div class="welcome" id="welcome">
+      <div class="orb">✦</div><h2>What are we building today?</h2>
+      <p>Ask a question, debug code, or start a new project.</p>
+      <div class="suggestions">
+        <button class="secondary" data-prompt="Help me debug this code:">Debug code</button>
+        <button class="secondary" data-prompt="Design a modern web app for">Build a web app</button>
+        <button class="secondary" data-prompt="Explain this concept clearly:">Explain a concept</button>
+      </div>
     </div>
-
-    <div id="chatContainer">
-        <div class="message bot">
-            <div class="role">SYSTEM</div>
-            Gateway initialized. Awaiting input.
-        </div>
+  </section>
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="messageInput" rows="1" placeholder="Message DARKGPT… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+      <button class="send" id="sendBtn">SEND ↑</button>
     </div>
+    <div class="composer-foot"><span>Shift + Enter for a new line</span><span id="tokenHint">Conversation is saved on this device</span></div>
+  </div>
+</main>
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <h3 id="settingsTitle">Chat settings</h3>
+    <div class="field"><label for="systemPrompt">System instructions</label><textarea id="systemPrompt"></textarea></div>
+    <div class="field"><label for="apiPath">Chat API endpoint</label><input id="apiPath" value="/v1/chat/completions"></div>
+    <div class="field"><label for="healthPath">Health endpoint</label><input id="healthPath" value="/health"></div>
+    <div class="modal-actions"><button class="secondary" id="closeSettings">Cancel</button><button class="send" id="saveSettings">Save settings</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const chat = $('chatContainer'), input = $('messageInput'), send = $('sendBtn');
+  const led = $('statusLed'), status = $('statusMsg'), model = $('modelSelect');
+  const STORAGE_KEY = 'darkgpt_chat_v2';
+  const SETTINGS_KEY = 'darkgpt_settings_v2';
+  const defaultSystem = 'You are DARKGPT, a helpful expert AI assistant. Be accurate, direct, and provide complete answers.';
+  let history = [{role:'system',content:defaultSystem}], busy = false, aborter = null;
+  let settings = {apiPath:'/v1/chat/completions',healthPath:'/health',systemPrompt:defaultSystem};
 
-    <div class="input-area">
-        <textarea id="messageInput" placeholder="Type your prompt here..." rows="2"></textarea>
-        <button id="sendBtn" onclick="sendMessage()">SEND</button>
-    </div>
-
-    <script>
-        const chatContainer = document.getElementById('chatContainer');
-        const messageInput = document.getElementById('messageInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const statusLed = document.getElementById('statusLed');
-        const statusMsg = document.getElementById('statusMsg');
-        const modelSelect = document.getElementById('modelSelect');
-
-        let chatHistory = [
-            { role: "system", content: "You are DARKGPT, a helpful expert AI assistant. Be accurate, direct, and provide complete answers." }
-        ];
-
-        // 1. Health Check
-        async function checkHealth() {
-            try {
-                const res = await fetch('/health');
-                if (res.ok) {
-                    statusLed.style.backgroundColor = '#00ff41';
-                    statusLed.style.boxShadow = '0 0 10px #00ff41';
-                    statusMsg.textContent = 'GATEWAY ONLINE';
-                } else {
-                    throw new Error('Offline');
-                }
-            } catch (e) {
-                statusLed.style.backgroundColor = '#ff0000';
-                statusLed.style.boxShadow = '0 0 10px #ff0000';
-                statusMsg.textContent = 'GATEWAY OFFLINE';
-            }
-        }
-
-        // 2. Fetch Models
-        async function fetchModels() {
-            try {
-                const res = await fetch('/v1/models');
-                const data = await res.json();
-                
-                modelSelect.innerHTML = '';
-                if (data.data && data.data.length > 0) {
-                    data.data.forEach(model => {
-                        const opt = document.createElement('option');
-                        opt.value = model.id;
-                        opt.textContent = model.id;
-                        modelSelect.appendChild(opt);
-                    });
-                    modelSelect.disabled = false;
-                } else {
-                    modelSelect.innerHTML = '<option value="default">default</option>';
-                    modelSelect.disabled = false;
-                }
-            } catch (e) {
-                modelSelect.innerHTML = '<option value="default">default (error)</option>';
-                modelSelect.disabled = false;
-            }
-        }
-
-        // 3. Send Message
-        async function sendMessage() {
-            const text = messageInput.value.trim();
-            if (!text) return;
-
-            // Lock UI
-            messageInput.value = '';
-            messageInput.disabled = true;
-            sendBtn.disabled = true;
-            sendBtn.textContent = '...';
-            statusMsg.textContent = 'GENERATING...';
-
-            // Add user message to UI and History
-            appendMessage('user', 'YOU', text);
-            chatHistory.push({ role: "user", content: text });
-
-            try {
-                const selectedModel = modelSelect.value;
-                const res = await fetch('/v1/chat/completions', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        model: selectedModel,
-                        messages: chatHistory
-                    })
-                });
-
-                const data = await res.json();
-
-                if (!res.ok) {
-                    throw new Error(data.error?.message || 'API Error');
-                }
-
-                const botReply = data.choices[0].message.content;
-                appendMessage('bot', 'DARKGPT', botReply);
-                chatHistory.push({ role: "assistant", content: botReply });
-                statusMsg.textContent = 'ONLINE';
-
-            } catch (error) {
-                appendMessage('bot', 'ERROR', error.message);
-                statusMsg.textContent = 'ERROR';
-                statusLed.style.backgroundColor = '#ff0000';
-            } finally {
-                // Unlock UI
-                messageInput.disabled = false;
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'SEND';
-                messageInput.focus();
-            }
-        }
-
-        // 4. UI Helper
-        function appendMessage(type, role, text) {
-            const div = document.createElement('div');
-            div.className = `message ${type}`;
-            div.innerHTML = `<div class="role">${role}</div><div>${escapeHTML(text)}</div>`;
-            chatContainer.appendChild(div);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
-        }
-
-        // XSS Protection
-        function escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, 
-                tag => ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    "'": '&#39;',
-                    '"': '&quot;'
-                }[tag] || tag)
-            );
-        }
-
-        // Allow Enter key to send (Shift+Enter for new line)
-        messageInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
-            }
-        });
-
-        // Init
-        checkHealth();
-        fetchModels();
-    </script>
+  function setStatus(message, state='online') {
+    status.textContent = message;
+    led.className = 'led ' + state;
+  }
+  function safeText(value) { return String(value ?? ''); }
+  function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
+  function removeWelcome() { const w=$('welcome'); if(w) w.remove(); }
+  function appendMessage(role, content, isError=false) {
+    removeWelcome();
+    const box=document.createElement('article');
+    box.className='message '+(role==='user'?'user':'bot')+(isError?' error':'');
+    const label=document.createElement('div'); label.className='role';
+    label.textContent=role==='user'?'YOU':(isError?'ERROR':'DARKGPT');
+    const body=document.createElement('div'); body.textContent=safeText(content);
+    box.append(label,body);
+    if(role!=='user'&&!isError){
+      const tools=document.createElement('div');tools.className='msg-tools';
+      const copy=document.createElement('button');copy.className='tiny';copy.textContent='Copy response';
+      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}});
+      tools.append(copy);box.append(tools);
+    }
+    chat.append(box);scrollBottom();return box;
+  }
+  function showTyping(){
+    const el=document.createElement('div');el.className='typing';el.id='typing';
+    el.innerHTML='<span class="role">DARKGPT IS THINKING</span><div class="dots"><span></span><span></span><span></span></div>';
+    chat.append(el);scrollBottom();
+  }
+  function persist(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));}catch(e){setStatus('LOCAL STORAGE UNAVAILABLE','offline');}
+  }
+  function restore(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+      if(Array.isArray(saved)&&saved.length){
+        history=saved.filter(m=>m&&['system','user','assistant'].includes(m.role)&&typeof m.content==='string');
+        if(!history.some(m=>m.role==='system'))history.unshift({role:'system',content:settings.systemPrompt});
+        history.filter(m=>m.role!=='system').forEach(m=>appendMessage(m.role==='user'?'user':'assistant',m.content));
+      }
+    }catch{history=[{role:'system',content:settings.systemPrompt}];}
+  }
+  function loadSettings(){
+    try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(s&&typeof s==='object')settings={...settings,...s};}catch{}
+    $('systemPrompt').value=settings.systemPrompt;
+    $('apiPath').value=settings.apiPath;
+    $('healthPath').value=settings.healthPath;
+    history[0].content=settings.systemPrompt;
+  }
+  async function requestJSON(url, options={}){
+    const response=await fetch(url,options);
+    const raw=await response.text();
+    let data={};
+    try{data=raw?JSON.parse(raw):{};}catch{throw new Error(`Server returned invalid JSON (HTTP ${response.status}).`);}
+    if(!response.ok)throw new Error(data?.error?.message||data?.message||`Request failed (HTTP ${response.status}).`);
+    return data;
+  }
+  async function checkHealth(){
+    try{await requestJSON(settings.healthPath);setStatus('GATEWAY ONLINE','online');}
+    catch{setStatus('GATEWAY UNREACHABLE','offline');}
+  }
+  async function fetchModels(){
+    try{
+      const data=await requestJSON('/v1/models');
+      const models=Array.isArray(data.data)?data.data:[];
+      model.replaceChildren();
+      if(models.length){
+        models.forEach(item=>{if(item&&item.id){const opt=document.createElement('option');opt.value=item.id;opt.textContent=item.id;model.append(opt);}});
+      }
+      if(!model.options.length){const opt=document.createElement('option');opt.value='default';opt.textContent='Default model';model.append(opt);}
+      model.disabled=false;
+    }catch{
+      model.replaceChildren();const opt=document.createElement('option');opt.value='default';opt.textContent='Default model';model.append(opt);model.disabled=false;
+    }
+  }
+  async function sendMessage(){
+    const text=input.value.trim();if(!text||busy)return;
+    const selectedModel=model.value||'default';
+    input.value='';resizeInput();appendMessage('user',text);
+    history.push({role:'user',content:text});persist();
+    busy=true;input.disabled=true;send.disabled=true;send.textContent='…';setStatus('GENERATING','online');showTyping();
+    aborter=new AbortController();
+    try{
+      const data=await requestJSON(settings.apiPath,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:selectedModel,messages:history}),
+        signal:aborter.signal
+      });
+      const reply=data?.choices?.[0]?.message?.content;
+      if(typeof reply!=='string'&&typeof reply!=='object')throw new Error('The API response did not contain a message.');
+      const output=typeof reply==='string'?reply:JSON.stringify(reply);
+      $('typing')?.remove();appendMessage('assistant',output);
+      history.push({role:'assistant',content:output});persist();setStatus('GATEWAY ONLINE','online');
+    }catch(error){
+      $('typing')?.remove();
+      const message=error.name==='AbortError'?'Generation stopped.':error.message||'Unexpected request error.';
+      appendMessage('assistant',message,true);
+      setStatus(error.name==='AbortError'?'GENERATION STOPPED':'REQUEST FAILED',error.name==='AbortError'?'online':'offline');
+    }finally{
+      busy=false;aborter=null;input.disabled=false;send.disabled=false;send.textContent='SEND ↑';input.focus();
+    }
+  }
+  function resizeInput(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';}
+  function newChat(){
+    if(busy&&aborter)aborter.abort();
+    history=[{role:'system',content:settings.systemPrompt}];
+    chat.replaceChildren();
+    const w=document.createElement('div');w.className='welcome';w.id='welcome';
+    w.innerHTML='<div class="orb">✦</div><h2>New conversation</h2><p>Your next idea starts here.</p>';
+    chat.append(w);persist();setStatus('READY','online');
+  }
+  $('sendBtn').addEventListener('click',sendMessage);
+  input.addEventListener('input',resizeInput);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+  $('newChatBtn').addEventListener('click',newChat);
+  $('settingsBtn').addEventListener('click',()=>$('settingsOverlay').classList.add('open'));
+  $('closeSettings').addEventListener('click',()=>$('settingsOverlay').classList.remove('open'));
+  $('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))$('settingsOverlay').classList.remove('open');});
+  $('saveSettings').addEventListener('click',()=>{
+    settings.systemPrompt=$('systemPrompt').value.trim()||defaultSystem;
+    settings.apiPath=$('apiPath').value.trim()||'/v1/chat/completions';
+    settings.healthPath=$('healthPath').value.trim()||'/health';
+    history[0]={role:'system',content:settings.systemPrompt};
+    try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));persist();}catch{}
+    $('settingsOverlay').classList.remove('open');checkHealth();
+  });
+  document.querySelectorAll('[data-prompt]').forEach(btn=>btn.addEventListener('click',()=>{input.value=btn.dataset.prompt+' ';input.focus();resizeInput();}));
+  loadSettings();restore();checkHealth();fetchModels();
+})();
+</script>
 </body>
 </html>
