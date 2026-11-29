@@ -5,12 +5,20 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 8787;
 
-// Upstream provider configuration (default to OpenRouter)
 const UPSTREAM_URL = process.env.UPSTREAM_URL || 'https://openrouter.ai/api/v1';
 const API_KEY = process.env.LLM_API_KEY;
 
 app.use(cors());
 app.use(express.json());
+
+// --- NEW: Root Route for Browser Check ---
+app.get('/', (req, res) => {
+    res.json({
+        status: "ONLINE",
+        service: "DARKGPT Gateway",
+        endpoints: ["/health", "/v1/models", "/v1/chat/completions"]
+    });
+});
 
 // 1. Health Check Endpoint
 app.get('/health', (req, res) => {
@@ -32,7 +40,7 @@ app.get('/v1/models', async (req, res) => {
         const response = await fetch(`${UPSTREAM_URL}/models`, {
             headers: {
                 'Authorization': `Bearer ${API_KEY}`,
-                'HTTP-Referer': 'https://darkgpt.app', // Required by OpenRouter
+                'HTTP-Referer': 'https://darkgpt.app',
                 'X-Title': 'DARKGPT'
             }
         });
@@ -45,7 +53,6 @@ app.get('/v1/models', async (req, res) => {
         res.json(data);
     } catch (error) {
         console.error('Models Error:', error.message);
-        // Fallback so the Android Spinner doesn't break
         res.json({ data: [{ id: 'default-model' }] });
     }
 });
@@ -61,7 +68,6 @@ app.post('/v1/chat/completions', async (req, res) => {
 
         const body = req.body;
         
-        // Forward the request to the upstream provider
         const response = await fetch(`${UPSTREAM_URL}/chat/completions`, {
             method: 'POST',
             headers: {
@@ -88,7 +94,6 @@ app.post('/v1/chat/completions', async (req, res) => {
     }
 });
 
-// Bind to 0.0.0.0 for Render
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`[DARKGPT GATEWAY] Listening on port ${PORT}`);
     console.log(`[UPSTREAM] ${UPSTREAM_URL}`);
